@@ -6,7 +6,7 @@ from src.ui.mission_planner_view import MissionPlannerView
 
 class MainWindow(QMainWindow):
 
-  def __init__(self):
+  def __init__(self, api_base_url: str):
     super().__init__()
     self.setWindowTitle("Husarion UGV Mission Control")
     self.resize(1280, 760)
@@ -15,7 +15,7 @@ class MainWindow(QMainWindow):
     self.setCentralWidget(self.stack)
 
     self.selection_view = MapSelectionView(self)
-    self.planner_view = MissionPlannerView(self)
+    self.planner_view = MissionPlannerView(self, api_base_url=api_base_url)
 
     self.stack.addWidget(self.selection_view)  # Index 0
     self.stack.addWidget(self.planner_view)  # Index 1

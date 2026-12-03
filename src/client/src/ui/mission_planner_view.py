@@ -40,11 +40,11 @@ class MissionPlannerView(QWidget):
   ACTIVE_STATES = ("running", "waiting_at_waypoint", "executing_script")
   FORCE_CONTINUE_STATES = ("waiting_at_waypoint", "executing_script")
 
-  def __init__(self, parent: QWidget | None = None):
+  def __init__(self, parent: QWidget | None = None, api_base_url: str = "http://localhost:8000"):
     super().__init__(parent)
     self._map_data: MapData | None = None
     self._measurement_defs: List[MeasurementDefinition] = []
-    self.api_client = APIClient("http://localhost:8000")
+    self.api_client = APIClient(api_base_url)
     self.worker: APIWorker | None = None
 
     self._mission_uploaded = False
