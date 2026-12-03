@@ -37,9 +37,9 @@ mode.
 
 ## Development
 
-Code directories (`api/`, `bridge/`) are mounted as volumes and served with
-`uvicorn --reload`: code edits take effect without rebuilding the image.
-Only changes to `requirements.txt` or the `Dockerfile` require a rebuild.
+Code directories (`api/`, `bridge/`) are mounted as volumes, so code edits
+require only a container restart (not a rebuild). Only changes to
+`requirements.txt` or the `Dockerfile` require a rebuild.
 
 Open the repository in VS Code with **Reopen in Container** to use the
 development container (`compose.dev.yaml`, project name `ugv-api-dev`).
