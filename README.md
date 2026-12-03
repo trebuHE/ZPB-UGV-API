@@ -35,6 +35,8 @@ just start-all
 
 This starts the Husarion simulation (`just start-simulation`), the API container (`compose.api-sim.yaml`), and the GUI client (`src/client/main.py`). The client's virtual environment is created automatically on first run. Simulation navigation starts in localization mode using the prebuilt map at `src/panther-autonomy-pkg/maps/map.yaml`; set `SLAM=True` to use SLAM mapping instead.
 
+To run only the backend (simulation and API, no GUI client), use `just start-backend`; it stays in the foreground, so press Ctrl+C to stop. To attach just the GUI client to an already-running backend, use `just start-client`.
+
 Closing the client or the API and simulation containers. To leave them running, use `KEEP=1 just start-all`; stop them later with `just stop-all`.
 
 ## Authors
