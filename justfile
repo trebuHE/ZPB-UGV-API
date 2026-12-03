@@ -12,6 +12,10 @@ start-backend:
 start-client:
     ./scripts/start-all.sh --client-only
 
+# Run the mock measurement computer (API_URL or --api-url, default localhost:8000)
+mock-measurement-computer *ARGS:
+    python3 src/measurement-computer/mock_measurement_computer.py {{ARGS}}
+
 # Stop the API and simulation containers
 stop-all:
     docker compose -f src/ugv-api/compose.api-sim.yaml down
