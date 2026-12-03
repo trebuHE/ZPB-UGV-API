@@ -4,6 +4,14 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 start-all:
     ./scripts/start-all.sh
 
+# Start simulation and API container only (no GUI client), then clean up on exit
+start-backend:
+    ./scripts/start-all.sh --no-client
+
+# Start only the GUI client (backend must already be running)
+start-client:
+    ./scripts/start-all.sh --client-only
+
 # Stop the API and simulation containers
 stop-all:
     docker compose -f src/ugv-api/compose.api-sim.yaml down
