@@ -54,6 +54,8 @@ ros2 interface show nav2_msgs/action/DriveOnHeading
 | `/panther/lifecycle_manager_localization/is_active` | `std_srvs/srv/Trigger` | Localization (`map_server` + AMCL) readiness check |
 | `/panther/lifecycle_manager_slam/is_active` | `std_srvs/srv/Trigger` | SLAM readiness check |
 | `/panther/map_server/load_map` | `nav2_msgs/srv/LoadMap` | Loads a map YAML/image pair at runtime |
+| `/panther/global_costmap/clear_entirely_global_costmap` | `nav2_msgs/srv/ClearEntireCostmap` | Clears the global costmap after a map upload |
+| `/panther/local_costmap/clear_entirely_local_costmap` | `nav2_msgs/srv/ClearEntireCostmap` | Clears the local costmap after a map upload |
 
 ### Commands used
 
