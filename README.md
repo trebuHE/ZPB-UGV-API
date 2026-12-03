@@ -37,6 +37,8 @@ This starts the Husarion simulation (`just start-simulation`), the API container
 
 To run only the backend (simulation and API, no GUI client), use `just start-backend`; it stays in the foreground, so press Ctrl+C to stop. To attach just the GUI client to an already-running backend, use `just start-client`.
 
+To exercise the waypoint measurement handshake without real hardware, run the mock payload computer with `just mock-measurement-computer` (point it at a remote backend with `API_URL=http://<pc-ip>:8000 just mock-measurement-computer`). See [`src/measurement-computer/README.md`](./src/measurement-computer/README.md).
+
 Closing the client or the API and simulation containers. To leave them running, use `KEEP=1 just start-all`; stop them later with `just stop-all`.
 
 ## Authors
