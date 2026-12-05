@@ -55,6 +55,13 @@ class APIClient:
     response.raise_for_status()
     return response.json()
 
+  def pause_mission(self) -> dict:
+    """Pauses the currently running or waiting mission."""
+    url = f"{self.base_url}/mission/pause"
+    response = requests.post(url, timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
   def stop_mission(self) -> dict:
     """Requests cancellation of the currently running mission."""
     url = f"{self.base_url}/mission/stop"
@@ -63,7 +70,7 @@ class APIClient:
     return response.json()
 
   def continue_mission(self, waypoint_id: str | None = None) -> dict:
-    """Forces the mission to proceed from a waiting waypoint."""
+    """Resumes a paused mission or forces proceeding from a waiting waypoint."""
     url = f"{self.base_url}/mission/continue"
     params = {"waypoint_id": waypoint_id} if waypoint_id else {}
     response = requests.post(url, params=params, timeout=5.0)

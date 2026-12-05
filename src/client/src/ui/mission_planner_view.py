@@ -37,8 +37,9 @@ from src.ui.telemetry_panel import TelemetryPanel
 class MissionPlannerView(QWidget):
   back_requested = Signal()
 
-  ACTIVE_STATES = ("running", "waiting_at_waypoint", "executing_script")
-  FORCE_CONTINUE_STATES = ("waiting_at_waypoint", "executing_script")
+  ACTIVE_STATES = ("running", "waiting_at_waypoint", "executing_script", "paused")
+  PAUSABLE_STATES = ("running", "waiting_at_waypoint")
+  FORCE_CONTINUE_STATES = ("waiting_at_waypoint", "executing_script", "paused")
 
   def __init__(self, parent: QWidget | None = None, api_base_url: str = "http://localhost:8000"):
     super().__init__(parent)
@@ -228,8 +229,8 @@ class MissionPlannerView(QWidget):
     side_panel = QFrame()
     side_panel.setFrameShape(QFrame.Shape.StyledPanel)
     side_panel.setStyleSheet("background-color: #ffffff;")
-    side_panel.setMinimumWidth(330)
-    side_panel.setMaximumWidth(500)
+    side_panel.setMinimumWidth(340)
+    side_panel.setMaximumWidth(520)
 
     side_layout = QVBoxLayout(side_panel)
     side_layout.setContentsMargins(12, 12, 12, 12)
@@ -254,7 +255,7 @@ class MissionPlannerView(QWidget):
     self.table.cellDoubleClicked.connect(self._on_table_row_double_clicked)
     side_layout.addWidget(self.table)
 
-    # 2x2 Mission Controls Grid
+    # 3x2 Mission Controls Grid
     btn_grid = QGridLayout()
     btn_grid.setSpacing(6)
 
@@ -272,12 +273,12 @@ class MissionPlannerView(QWidget):
     )
     self.btn_start.clicked.connect(self._on_start)
 
-    self.btn_stop = QPushButton("■ Stop Mission")
-    self.btn_stop.setStyleSheet(
-        "QPushButton { background-color: #dc3545; color: white; padding: 9px; font-weight: bold; }"
-        "QPushButton:disabled { background-color: #e8b3b8; color: #f8f9fa; }"
+    self.btn_pause = QPushButton("⏸ Pause")
+    self.btn_pause.setStyleSheet(
+        "QPushButton { background-color: #fd7e14; color: white; padding: 9px; font-weight: bold; }"
+        "QPushButton:disabled { background-color: #f5cba7; color: #f8f9fa; }"
     )
-    self.btn_stop.clicked.connect(self._on_stop)
+    self.btn_pause.clicked.connect(self._on_pause)
 
     self.btn_continue = QPushButton("⏭ Force Continue")
     self.btn_continue.setStyleSheet(
@@ -286,10 +287,27 @@ class MissionPlannerView(QWidget):
     )
     self.btn_continue.clicked.connect(self._on_force_continue)
 
+    self.btn_stop = QPushButton("■ Stop Mission")
+    self.btn_stop.setStyleSheet(
+        "QPushButton { background-color: #dc3545; color: white; padding: 9px; font-weight: bold; }"
+        "QPushButton:disabled { background-color: #e8b3b8; color: #f8f9fa; }"
+    )
+    self.btn_stop.clicked.connect(self._on_stop)
+
+    self.btn_return_base = QPushButton("🏠 Return to Base")
+    self.btn_return_base.setToolTip("Navigate directly back to Waypoint #1 without running the full mission")
+    self.btn_return_base.setStyleSheet(
+        "QPushButton { background-color: #6f42c1; color: white; padding: 9px; font-weight: bold; }"
+        "QPushButton:disabled { background-color: #d2c4ea; color: #f8f9fa; }"
+    )
+    self.btn_return_base.clicked.connect(self._on_return_to_base)
+
     btn_grid.addWidget(self.btn_upload, 0, 0)
     btn_grid.addWidget(self.btn_start, 0, 1)
-    btn_grid.addWidget(self.btn_stop, 1, 0)
+    btn_grid.addWidget(self.btn_pause, 1, 0)
     btn_grid.addWidget(self.btn_continue, 1, 1)
+    btn_grid.addWidget(self.btn_stop, 2, 0)
+    btn_grid.addWidget(self.btn_return_base, 2, 1)
     side_layout.addLayout(btn_grid)
 
     self.splitter.addWidget(side_panel)
@@ -332,14 +350,23 @@ class MissionPlannerView(QWidget):
 
   def _update_control_buttons(self):
     is_active = self._mission_state in self.ACTIVE_STATES
+    can_pause = self._mission_state in self.PAUSABLE_STATES
     can_force_continue = self._mission_state in self.FORCE_CONTINUE_STATES
+    has_waypoints = len(self.canvas.get_waypoints()) > 0
 
     self.btn_upload.setEnabled(not self._api_busy and not is_active)
     self.btn_start.setEnabled(
         not self._api_busy and self._mission_uploaded and not is_active
     )
+    self.btn_pause.setEnabled(not self._api_busy and can_pause)
     self.btn_stop.setEnabled(not self._api_busy and is_active)
     self.btn_continue.setEnabled(not self._api_busy and can_force_continue)
+    self.btn_return_base.setEnabled(not self._api_busy and has_waypoints)
+
+    if self._mission_state == "paused":
+      self.btn_continue.setText("▶ Resume")
+    else:
+      self.btn_continue.setText("⏭ Force Continue")
 
   def set_map(self, map_data: MapData):
     self._map_data = map_data
@@ -370,14 +397,32 @@ class MissionPlannerView(QWidget):
   def _on_coords_hovered(self, x: float, y: float):
     self.coord_label.setText(f"X: {x:+.2f} m | Y: {y:+.2f} m")
 
+  @staticmethod
+  def _format_script_cell(wp: Waypoint) -> tuple[str, str]:
+    script = wp.measurement_script
+    if not script:
+      return "—", ""
+    if script.parameters:
+      params_inline = ", ".join(f"{k}={v}" for k, v in script.parameters.items())
+      params_lines = "\n".join(f"  {k}: {v}" for k, v in script.parameters.items())
+      return (
+          f"{script.id} ({params_inline})",
+          f"{script.name} ({script.id})\n{params_lines}",
+      )
+    return script.id, f"{script.name} ({script.id})"
+
   def _populate_table_row(self, row: int, wp: Waypoint):
-    script_text = wp.measurement_script.id if wp.measurement_script else "—"
+    script_text, script_tooltip = self._format_script_cell(wp)
     self.table.setItem(row, 0, QTableWidgetItem(str(wp.id)))
     self.table.setItem(row, 1, QTableWidgetItem("Wait" if wp.wait else "Transit"))
     self.table.setItem(row, 2, QTableWidgetItem(f"{wp.x:.2f}"))
     self.table.setItem(row, 3, QTableWidgetItem(f"{wp.y:.2f}"))
     self.table.setItem(row, 4, QTableWidgetItem(f"{wp.yaw:.2f}"))
-    self.table.setItem(row, 5, QTableWidgetItem(script_text))
+
+    script_item = QTableWidgetItem(script_text)
+    if script_tooltip:
+      script_item.setToolTip(script_tooltip)
+    self.table.setItem(row, 5, script_item)
 
   def _on_waypoint_added(self, wp: Waypoint):
     row = self.table.rowCount()
@@ -478,6 +523,17 @@ class MissionPlannerView(QWidget):
       QMessageBox.warning(self, "Start Rejected", result.get("message", "Could not start mission."))
     self._update_control_buttons()
 
+  def _on_pause(self):
+    self._run_api_call(self.api_client.pause_mission, self._on_pause_success)
+
+  def _on_pause_success(self, result: dict):
+    self._api_busy = False
+    if result.get("success", False):
+      self._mission_state = "paused"
+    else:
+      QMessageBox.warning(self, "Pause Rejected", result.get("message", "Could not pause mission."))
+    self._update_control_buttons()
+
   def _on_stop(self):
     self._run_api_call(self.api_client.stop_mission, self._on_stop_success)
 
@@ -499,6 +555,48 @@ class MissionPlannerView(QWidget):
     self._api_busy = False
     if not result.get("success", False):
       QMessageBox.warning(self, "Continue Rejected", result.get("message", "Could not continue."))
+    self._update_control_buttons()
+
+  def _execute_return_to_base(self, first_wp: Waypoint, stop_first: bool) -> dict:
+    if stop_first:
+      self.api_client.stop_mission()
+
+    rtb_wp = replace(first_wp, wait=False, measurement_script=None)
+    upload_res = self.api_client.upload_mission_data(
+        f"Return to Base (WP #{first_wp.id})", [rtb_wp]
+    )
+    if not upload_res.get("success", False):
+      return upload_res
+
+    return self.api_client.start_mission()
+
+  def _on_return_to_base(self):
+    waypoints = self.canvas.get_waypoints()
+    if not waypoints:
+      QMessageBox.warning(self, "No Waypoints", "Place at least one waypoint (base) first.")
+      return
+
+    first_wp = waypoints[0]
+    stop_first = self._mission_state in self.ACTIVE_STATES
+    self._mission_uploaded = False
+    self._run_api_call(
+        self._execute_return_to_base,
+        self._on_return_base_success,
+        first_wp,
+        stop_first,
+    )
+
+  def _on_return_base_success(self, result: dict):
+    self._api_busy = False
+    self._mission_uploaded = False
+    if result.get("success", False):
+      self._mission_state = "running"
+    else:
+      QMessageBox.warning(
+          self,
+          "Return to Base Rejected",
+          result.get("message", "Could not start return to base."),
+      )
     self._update_control_buttons()
 
   def _on_api_error(self, error_msg: str):

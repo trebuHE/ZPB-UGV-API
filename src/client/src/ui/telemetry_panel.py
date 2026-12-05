@@ -14,6 +14,9 @@ class TelemetryPanel(QFrame):
 
   def __init__(self, parent: QWidget | None = None):
     super().__init__(parent)
+    self._conn_state: bool | None = None
+    self._estop_state: object = object()
+
     self.setFrameShape(QFrame.Shape.StyledPanel)
     self.setStyleSheet("""
       TelemetryPanel { background-color: #ffffff; }
@@ -96,12 +99,16 @@ class TelemetryPanel(QFrame):
     layout.addStretch()
 
   def set_disconnected(self):
-    self.lbl_conn.setText("● Disconnected")
-    self.lbl_conn.setStyleSheet("color: #dc3545; font-weight: bold;")
+    if self._conn_state is not False:
+      self._conn_state = False
+      self.lbl_conn.setText("● Disconnected")
+      self.lbl_conn.setStyleSheet("color: #dc3545; font-weight: bold;")
 
   def update_robot_state(self, state: dict):
-    self.lbl_conn.setText("● Connected")
-    self.lbl_conn.setStyleSheet("color: #28a745; font-weight: bold;")
+    if self._conn_state is not True:
+      self._conn_state = True
+      self.lbl_conn.setText("● Connected")
+      self.lbl_conn.setStyleSheet("color: #28a745; font-weight: bold;")
 
     pose = state.get("pose")
     if pose:
@@ -132,15 +139,17 @@ class TelemetryPanel(QFrame):
       self.lbl_bat_a.setText("--")
 
     e_stop = state.get("e_stop")
-    if e_stop is True:
-      self.lbl_estop.setText("ENGAGED")
-      self.lbl_estop.setStyleSheet("color: #dc3545; font-weight: bold;")
-    elif e_stop is False:
-      self.lbl_estop.setText("RELEASED")
-      self.lbl_estop.setStyleSheet("color: #28a745; font-weight: bold;")
-    else:
-      self.lbl_estop.setText("--")
-      self.lbl_estop.setStyleSheet("")
+    if e_stop != self._estop_state:
+      self._estop_state = e_stop
+      if e_stop is True:
+        self.lbl_estop.setText("ENGAGED")
+        self.lbl_estop.setStyleSheet("color: #dc3545; font-weight: bold;")
+      elif e_stop is False:
+        self.lbl_estop.setText("RELEASED")
+        self.lbl_estop.setStyleSheet("color: #28a745; font-weight: bold;")
+      else:
+        self.lbl_estop.setText("--")
+        self.lbl_estop.setStyleSheet("")
 
   def update_mission_status(self, status: dict):
     state_str = str(status.get("state", "idle"))
