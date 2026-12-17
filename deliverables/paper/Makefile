@@ -1,10 +1,9 @@
-.PHONY: all clean distclean
+BUILD_DIR := build
+
+.PHONY: all clean
 
 all:
-	latexmk -pdf main.tex
+	latexmk -pdf -outdir=$(BUILD_DIR) main.tex
 
 clean:
-	latexmk -c
-
-distclean:
-	latexmk -C
+	rm -rf $(BUILD_DIR)
