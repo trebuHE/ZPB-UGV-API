@@ -1,0 +1,10 @@
+\section{Background and Related Work}
+\label{sec:related}
+
+ROS~2 provides distributed publish--subscribe, service, and action communication over DDS middleware~\cite{macenski2022ros2}, while Navigation2 (Nav2) implements modular autonomous navigation pipelines built around the \texttt{NavigateToPose} action~\cite{macenski2020nav2}.
+In the Husarion Panther ecosystem, navigation, SLAM, and docking services are distributed as dedicated Docker images communicating over CycloneDDS~\cite{husarion_panther,cyclonedds}.
+
+General-purpose bridges such as \texttt{rosbridge\_suite} expose raw ROS~2 topics and services over JSON/WebSockets~\cite{rosbridge}.
+While flexible, exposing raw middleware primitives shifts frame conventions, QoS profiles, lifecycle checks, and safety gating onto external clients.
+Conversely, writing custom ROS~2 nodes per measurement setup couples payload software to the onboard DDS domain.
+Our approach introduces a narrow, schema-validated REST boundary powered by FastAPI~\cite{fastapi} and Pydantic~\cite{pydantic}, leaving measurement execution entirely on an auxiliary payload computer.

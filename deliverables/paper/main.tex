@@ -1,0 +1,56 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Payload-Agnostic REST Orchestration for Autonomous UGV Measurement Missions}
+
+\author{
+  \IEEEauthorblockN{Hubert Mucha, Adrian Czekański}
+  \IEEEauthorblockA{
+    Faculty of Electronics, Telecommunications and Informatics\\
+    Gdańsk University of Technology\\
+    Gdańsk, Poland
+  }
+}
+
+\maketitle
+
+\begin{abstract}
+Autonomous unmanned ground vehicles (UGVs) deployed for field measurements often combine a vendor-maintained ROS~2 navigation stack with heterogeneous, frequently changing measurement payloads.
+Tightly coupling experiment scripts to the onboard navigation containers increases maintenance overhead and risks destabilizing robot motion control.
+This paper presents a containerized sidecar REST bridge built with FastAPI and \texttt{rclpy} that orchestrates multi-waypoint missions on a Husarion Panther UGV using a payload-agnostic synchronization protocol.
+The bridge isolates ROS~2 domain logic from an auxiliary measurement computer via HTTP state polling and explicit waypoint handshakes driven by declarative mission definitions.
+Planned experimental evaluation in Gazebo characterizes API latency, thread isolation under concurrent HTTP load, polling-induced dead time, and end-to-end mission reliability.
+\end{abstract}
+
+\begin{IEEEkeywords}
+autonomous ground vehicles, containerization, FastAPI, mission orchestration, REST API, ROS~2
+\end{IEEEkeywords}
+
+\input{introduction}
+
+\input{background}
+
+\input{architecture}
+
+\input{results}
+
+\input{discussion}
+
+\input{conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

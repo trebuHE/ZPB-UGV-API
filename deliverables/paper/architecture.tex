@@ -1,0 +1,36 @@
+\section{System Architecture and Synchronization Protocol}
+\label{sec:arch}
+
+The orchestration service runs as a single sidecar container built on \texttt{ros:jazzy-ros-base} with \texttt{ros-jazzy-nav2-msgs} installed.
+It attaches to the host network and IPC namespaces (\texttt{network\_mode: host}, \texttt{ipc: host}) using the same CycloneDDS configuration as the unmodified Husarion containers.
+
+Within one process, FastAPI handles HTTP requests on the main \texttt{asyncio} event loop, while a dedicated background thread executes \texttt{rclpy.spin}.
+A facade class (\texttt{Bridge}) delegates responsibilities to four modules: \texttt{telemetry} (odometry, battery, and latched E-Stop caching), \texttt{hardware} (trigger services for E-Stop and Nav2/SLAM lifecycle checks), \texttt{navigation} (Nav2 \texttt{ActionClient} targeting the \texttt{panther/map} frame), and \texttt{mission} (sequential execution on a worker thread synchronized via locks and \texttt{threading.Event}).
+
+Table~\ref{tab:endpoints} summarizes the primary REST interface exposed to both the operator client and the auxiliary payload computer.
+
+\begin{table}[t]
+  \caption{Core UGV API Endpoints}
+  \label{tab:endpoints}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lll}
+    \toprule
+    Method & Endpoint & Purpose \\
+    \midrule
+    GET  & \texttt{/state}             & Pose, battery, and E-Stop \\
+    POST & \texttt{/mission/upload}    & Load and validate YAML \\
+    POST & \texttt{/mission/start}     & Start mission sequence \\
+    GET  & \texttt{/mission/status}    & Progress and active task \\
+    POST & \texttt{/mission/continue}  & Resume after measurement \\
+    POST & \texttt{/e-stop/trigger}    & Engage emergency stop \\
+    POST & \texttt{/e-stop/reset}      & Release emergency stop \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Mission execution follows a six-state machine: \texttt{idle}, \texttt{running}, \texttt{waiting\_at\_waypoint}, \texttt{completed}, \texttt{failed}, and \texttt{cancelled}.
+Available measurement types and parameter ranges are defined externally in a client-side \texttt{meas\_def} YAML file.
+When the operator uploads a mission via \texttt{/mission/upload}, the API validates the structural schema while treating each waypoint's measurement specification (\texttt{id} and \texttt{params}) as an opaque pass-through payload.
+Upon arriving at a measurement waypoint, the mission thread sets the status to \texttt{waiting\_at\_waypoint}, exposes the active descriptor in \texttt{script\_to\_execute}, and blocks on a \texttt{threading.Event}.
+The payload computer polls \texttt{/mission/status}, executes its local measurement independently, and calls \texttt{/mission/continue} to unblock navigation to the next waypoint.

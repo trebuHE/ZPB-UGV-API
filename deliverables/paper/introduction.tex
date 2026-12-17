@@ -1,0 +1,16 @@
+\section{Introduction}
+\label{sec:intro}
+
+Mobile measurement platforms based on commercial UGVs typically ship with preconfigured navigation, localization, and hardware-driver containers.
+In academic and industrial measurement campaigns, sensors and acquisition scripts change far more frequently than the underlying locomotion software.
+Embedding experiment-specific execution logic directly inside the vendor ROS~2 stack complicates upgrades, limits isolation between navigation and payload faults, and binds measurement hardware to the robot's onboard compute node.
+
+To address this separation concern, this work proposes and evaluates the following thesis:
+\emph{A sidecar REST bridge with payload-agnostic synchronization reliably orchestrates autonomous UGV measurement missions without modifying the vendor ROS~2 stack or degrading navigation responsiveness.}
+
+The main contributions of this paper are:
+\begin{itemize}
+  \item A lightweight sidecar container architecture pairing FastAPI with a modular \texttt{rclpy} bridge over CycloneDDS alongside unmodified Husarion Panther images.
+  \item A payload-agnostic waypoint handshake protocol (\texttt{waiting\_at\_waypoint} / \texttt{continue}) driven by client-side \texttt{meas\_def} descriptors passed through without API changes.
+  \item An experimental methodology quantifying API overhead, ROS~2 thread responsiveness under HTTP load, polling latency trade-offs, and mission state-machine reliability.
+\end{itemize}

@@ -1,0 +1,9 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Separating the orchestration bridge from measurement execution keeps the vendor navigation stack untouched and avoids API modifications whenever new measurement scripts are introduced.
+At the same time, the current implementation exhibits four practical limitations:
+validation relies on Gazebo simulation rather than field trials on the physical Panther platform;
+HTTP polling trades unnecessary request traffic for simplicity compared to server-push mechanisms;
+no authentication or authorization layer protects control endpoints; and
+navigation assumes a local \texttt{panther/map} frame without GNSS/RTK georeferencing.

@@ -1,0 +1,29 @@
+\section{Experimental Setup and Results}
+\label{sec:results}
+
+\subsection{Experimental Setup}
+% Document host CPU/RAM, OS, ROS 2/Nav2 versions, Gazebo world, and run counts.
+Experiments are conducted against the Husarion Panther Gazebo simulation connected to the sidecar API container over localhost.
+
+\subsection{Benchmarks}
+% Add subsections, tables, and vector PDF figures exported from benchmark scripts.
+Four evaluation dimensions verify the thesis:
+(1)~latency and CPU/RAM footprint of \texttt{/state} under 1--100~req/s, including an A/B comparison of Pydantic validation inside ROS~2 callbacks versus HTTP handlers;
+(2)~latency of ROS~2 \texttt{Trigger} calls and odometry jitter under concurrent HTTP traffic;
+(3)~dead time between entering \texttt{waiting\_at\_waypoint} and receiving \texttt{/mission/continue} across polling intervals $T_p$; and
+(4)~end-to-end waypoint mission timing, pose error, and fault-handling transitions.
+
+For an independent arrival time relative to a fixed polling period $T_p$, the expected idle wait before the payload computer observes a waypoint arrival is approximated by
+\begin{equation}
+  \mathbb{E}[t_{\mathrm{dead}}] \approx \frac{T_p}{2} + t_{\mathrm{rtt}},
+  \label{eq:polling}
+\end{equation}
+where $t_{\mathrm{rtt}}$ denotes the HTTP request--response round-trip time.
+
+% Example figure block once vector plots are placed in figures/:
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=\columnwidth]{figures/state_latency.pdf}
+%   \caption{Latency distribution of \texttt{GET /state} under increasing request rates.}
+%   \label{fig:latency}
+% \end{figure}
